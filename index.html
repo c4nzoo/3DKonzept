@@ -19,7 +19,7 @@ input,select{width:100%;min-height:50px;padding:0 14px;border:1px solid transpar
 .u{position:relative;display:block}.u input{padding-right:44px}.w input{padding-right:62px}.u i{position:absolute;right:14px;top:0;line-height:50px;font-style:normal;font-size:14px;color:var(--mute);pointer-events:none}
 button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 :focus-visible{outline:2px solid var(--cu);outline-offset:2px}
-.row{display:grid;gap:12px;margin-top:18px}.one{grid-template-columns:minmax(0,1fr)!important}.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row{display:grid;gap:12px;margin-top:18px}.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hint{font-size:14px;color:var(--mute);margin-top:6px;max-width:62ch}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -47,9 +47,10 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.col{display:grid
 <div class="row r3">
 <label for="h">Druckzeit<span class="u"><input id="h" inputmode="numeric" autocomplete="off"><i>Std</i></span></label>
 <label for="m"><span class="u"><input id="m" inputmode="numeric" autocomplete="off" aria-label="Druckzeit Minuten"><i>Min</i></span></label>
-<label for="g">Filament<span class="u"><input id="g" inputmode="decimal" autocomplete="off"><i>g</i></span></label></div>
-<div class="row r2" id="rr"><label for="roll">Rolle<select id="roll"></select></label>
-<label for="own" id="ownL">Eigener Preis<span class="u w"><input id="own" inputmode="decimal" autocomplete="off"><i>€/kg</i></span></label></div>
+<label for="s"><span class="u"><input id="s" inputmode="decimal" autocomplete="off" aria-label="Druckzeit Sekunden"><i>Sek</i></span></label></div>
+<div class="row r2" id="rr"><label for="g">Filament<span class="u"><input id="g" inputmode="decimal" autocomplete="off"><i>g</i></span></label>
+<label for="roll">Rolle<select id="roll"></select></label>
+<label for="own" id="ownL" style="grid-column:1/-1">Eigener Preis<span class="u w"><input id="own" inputmode="decimal" autocomplete="off"><i>€/kg</i></span></label></div>
 </section>
 <section class="card"><h2>Maße und Versand</h2>
 <p class="hint">X, Y und Z aus Bambu Studio. Bei mehreren Teilen alles markieren.</p>
@@ -91,7 +92,7 @@ const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k))
 // DHL national, online frankiert, nur Pakete mit Haftung bis 500 Euro. Stand 28.12.2026, 10 kg ab 2027 teurer.
 const PK=[{n:'Paket bis 2 kg',kg:2,d:[60,30,15],c:619},{n:'Paket bis 5 kg',kg:5,d:[120,60,60],c:769},{n:'Paket bis 10 kg',kg:10,d:[120,60,60],c:new Date().getFullYear()>2026?1149:1049}];
 const BASE=[['strom','Strompreis','€/kWh','0,35'],['watt','Verbrauch Drucker','Watt','75'],['lohn','Dein Stundenlohn','€/Std','12'],['arbeit','Arbeit pro Auftrag','Min','10'],['wear','Verschleiß','€/Std','0,10'],['pack','Verpackung','€','1,00'],['pad','Polster je Seite','cm','2'],['karton','Gewicht Karton','g','200']];
-const DEMO={h:'3',m:'0',g:'50',x:'120',y:'80',z:'40',roll:'elegoo',own:'20',demo:true},OF=['h','m','g','x','y','z','own'];
+const DEMO={h:'3',m:'0',s:'0',g:'50',x:'120',y:'80',z:'40',roll:'elegoo',own:'20',demo:true},OF=['h','m','s','g','x','y','z','own'];
 let S={up:'10',...Object.fromEntries(BASE.map(b=>[b[0],b[3]])),...ls('k3-set')},R=ls('k3-rolls')||[{id:'elegoo',name:'Elegoo Rapid PETG',price:'20',at:1},{id:'bambu',name:'Bambu PETG HF',price:'25',at:2}],O=DEMO,db=null,last=null;
 
 $('base').innerHTML=BASE.map(([k,l,u])=>`<label for="${k}">${l}<span class="u w"><input id="${k}" inputmode="decimal" autocomplete="off"><i>${u}</i></span></label>`).join('');
@@ -101,10 +102,10 @@ const put=f=>{ls('k3-set',S);ls('k3-rolls',R);if(!db)return;q=q.then(f).then(()=
 
 function pick(cm,kg){const [a,b,c]=cm;return PK.find(p=>kg<=p.kg&&a<=p.d[0]&&b<=p.d[1]&&c<=p.d[2]&&a+2*b+2*c<=300)}
 function calc(){
- const hrs=num(O.h)+num(O.m)/60,g=num(O.g),r=R.find(r=>r.id===O.roll),kgp=r?num(r.price):num(O.own),c=v=>Math.round(v*100);
+ const hrs=num(O.h)+num(O.m)/60+num(O.s)/3600,dur=[['h','Std'],['m','Min'],['s','Sek']].filter(([k])=>num(O[k])).map(([k,u])=>de(num(O[k]))+' '+u).join(' '),g=num(O.g),r=R.find(r=>r.id===O.roll),kgp=r?num(r.price):num(O.own),c=v=>Math.round(v*100);
  const d=[O.x,O.y,O.z].map(num),has=d.every(v=>v>0),pad=num(S.pad)*2;
  const part=d.map(v=>v/10).sort((a,b)=>b-a),min=[15,11,1],cm=part.map((v,i)=>Math.max(v+pad,min[i])),kg=(g+num(S.karton))/1000,p=has?pick(cm,kg):null;
- const L=[['Filament',`${de(g)} g zu ${de(kgp/10)} Cent`,c(g*kgp/1000)],['Strom',`${de(hrs)} Std Druck`,c(hrs*num(S.watt)/1000*num(S.strom))],['Verschleiß','',c(hrs*num(S.wear))],['Deine Zeit',`${de(num(S.arbeit))} Min`,c(num(S.arbeit)/60*num(S.lohn))],['Verpackung','',c(num(S.pack))]];
+ const L=[['Filament',`${de(g)} g zu ${de(kgp/10)} Cent`,c(g*kgp/1000)],['Strom',dur,c(hrs*num(S.watt)/1000*num(S.strom))],['Verschleiß','',c(hrs*num(S.wear))],['Deine Zeit',`${de(num(S.arbeit))} Min`,c(num(S.arbeit)/60*num(S.lohn))],['Verpackung','',c(num(S.pack))]];
  const sum=L.reduce((a,l)=>a+l[2],0),up=Math.round(sum*num(S.up)/100),ship=p?p.c:0;
  L.push(['Versand',p?'DHL '+p.n:'',p?ship:null],['Aufschlag','auf alles außer Versand',up]);
  return{ok:hrs>0&&g>0&&kgp>0,has,p,cm,part,kg,L,time:L[3][2],up,total:sum+up+ship,max:Math.max(...d)}
@@ -119,7 +120,7 @@ function iso(k){
  +f([[0,b,0],[a,b,0],[a,b,c],[0,b,c]],e+'fill:none')+f([[a,0,0],[a,b,0],[a,b,c],[a,0,c]],e+'fill:none');
 }
 function show(){
- const k=calc();$('demo').hidden=!O.demo;$('rr').classList.toggle('one',$('ownL').hidden=R.some(r=>r.id===O.roll));$('big').hidden=k.max<=180;
+ const k=calc();$('demo').hidden=!O.demo;$('ownL').hidden=R.some(r=>r.id===O.roll);$('big').hidden=k.max<=180;
  $('pks').innerHTML=PK.map(p=>`<div class="pk${p===k.p?' on':''}"${p===k.p?' aria-current="true"':''}><span>${p.n}</span><b>${eur(p.c)}</b></div>`).join('');
  $('pinfo').textContent=!k.has?'Trag X, Y und Z ein, dann kommt das passende Paket.':k.p?`Karton innen mindestens ${k.cm.map(v=>de(Math.ceil(v*2)/2)).join(' × ')} cm, etwa ${Math.round(k.kg*1000)} g. Versichert bis 500 € mit Sendungsverfolgung. Preis gilt online gekauft.`:'Passt in keins dieser Pakete.';
  iso(k);
