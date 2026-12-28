@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-Konzept</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a04e1e'/%3E%3Cpath d='M32 12l18 10v20L32 52 14 42V22z M14 22l18 10 18-10 M32 32v20' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Preisrechner für 3D-Druck-Aufträge auf dem Bambu Lab A1 Mini. Man tippt Druckzeit, Gramm und die Maße X, Y, Z ein und bekommt das passende versicherte DHL-Paket, jede Kostenzeile und den Endpreis für den Kunden. Filamentrollen und Grundwerte sind einstellbar. Klares Layout mit Kupfer als Akzent, hell und dunkel umschaltbar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1f1f0,#121314);--card:light-dark(#fff,#1c1d1f);--field:light-dark(#f5f5f4,#27292b);--ink:light-dark(#17181a,#f3f2f0);--mute:light-dark(#5d6064,#a9abae);--line:light-dark(#dcdcda,#37393c);--cu:light-dark(#a04e1e,#e39c6b);--on:light-dark(#fff,#1e1007);--tint:light-dark(#f7e9df,#38281e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.wrap{max-width:1160px;margin:auto;padding:0 max(16px,3vw)}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2;font-weight:600}
+.card{background:var(--card);border-radius:22px;padding:clamp(20px,3vw,32px)}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--mute);align-content:end}
+input,select{width:100%;min-height:50px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:var(--field);color:var(--ink);font:500 18px "Hanken Grotesk",system-ui,sans-serif}
+.u{position:relative;display:block}.u input{padding-right:44px}.w input{padding-right:62px}.u i{position:absolute;right:14px;top:0;line-height:50px;font-style:normal;font-size:14px;color:var(--mute);pointer-events:none}
+button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+.row{display:grid;gap:12px;margin-top:18px}.one{grid-template-columns:minmax(0,1fr)!important}.r3{grid-template-columns:repeat(3,minmax(0,1fr))}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hint{font-size:14px;color:var(--mute);margin-top:6px;max-width:62ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding-block:22px;flex-wrap:wrap}
+h1{font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+#theme{display:flex;align-items:center;gap:9px;background:var(--card)}#theme svg{width:18px;height:18px}
+@media(max-width:440px){header{gap:8px}header button{padding:0 13px}#themeT{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+</style>
+<div class="wrap"><header><h1>3D-Konzept</h1><button id="neu">Neuer Auftrag</button>
+<button id="theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span id="themeT">Dunkel</span></button></header>
+<style>
+main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.col{display:grid;gap:16px;align-content:start}
+@media(min-width:680px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.price{position:sticky;top:16px}}
+.ship{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;align-items:center;margin-top:20px}
+#box{width:100%;height:150px;display:block}
+.pk span,.pk b{white-space:nowrap}.pk{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:12px;color:var(--mute)}
+.pk.on{background:var(--tint);color:var(--ink);font-weight:600}.pk.on b{color:var(--cu)}
+@media(max-width:440px),(min-width:680px) and (max-width:960px){.ship{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:440px){.r3 .u input{padding:0 34px 0 10px}.r3 .u i{right:9px;font-size:13px}.r3{gap:8px}}
+</style>
+<main><div class="col">
+<section class="card"><h2>Druck</h2>
+<p class="hint" id="demo">Beispielwerte. Einfach überschreiben.</p>
+<div class="row r3">
+<label for="h">Druckzeit<span class="u"><input id="h" inputmode="numeric" autocomplete="off"><i>Std</i></span></label>
+<label for="m"><span class="u"><input id="m" inputmode="numeric" autocomplete="off" aria-label="Druckzeit Minuten"><i>Min</i></span></label>
+<label for="g">Filament<span class="u"><input id="g" inputmode="decimal" autocomplete="off"><i>g</i></span></label></div>
+<div class="row r2" id="rr"><label for="roll">Rolle<select id="roll"></select></label>
+<label for="own" id="ownL">Eigener Preis<span class="u w"><input id="own" inputmode="decimal" autocomplete="off"><i>€/kg</i></span></label></div>
+</section>
+<section class="card"><h2>Maße und Versand</h2>
+<p class="hint">X, Y und Z aus Bambu Studio. Bei mehreren Teilen alles markieren.</p>
+<div class="row r3">
+<label for="x">X<span class="u"><input id="x" inputmode="decimal" autocomplete="off"><i>mm</i></span></label>
+<label for="y">Y<span class="u"><input id="y" inputmode="decimal" autocomplete="off"><i>mm</i></span></label>
+<label for="z">Z<span class="u"><input id="z" inputmode="decimal" autocomplete="off"><i>mm</i></span></label></div>
+<p class="hint" id="big" hidden>Größer als 180 mm. Das passt nicht auf den A1 Mini.</p>
+<div class="ship"><svg id="box" role="img" aria-label="Druck im Karton"></svg><div id="pks"></div></div>
+<p class="hint" id="pinfo"></p>
+</section></div>
+<style>
+.price{align-self:start;background:var(--cu);color:var(--on);border-radius:22px;padding:clamp(22px,3vw,34px)}
+.price h2{font-weight:500;font-size:16px}#total{font-size:clamp(46px,7vw,68px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:4px 0 2px}
+#tnote{font-size:15px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent)}#lines{margin-top:20px}
+.ln small{display:block;font-size:13px}.ln b{font-weight:600;white-space:nowrap}
+.price label{color:inherit;grid-template-columns:1fr 120px;align-items:center;font-size:16px;padding:10px 0;border-block:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
+.price :focus-visible{outline-color:var(--on)}#keep{margin-top:16px;font-size:15px}
+</style>
+<section class="price" aria-label="Preis"><h2>Endpreis für den Kunden</h2><p id="total" aria-live="polite"></p><p id="tnote"></p>
+<div id="lines"></div><label for="up">Dein Aufschlag<span class="u"><input id="up" inputmode="decimal" autocomplete="off"><i>%</i></span></label>
+<p id="keep"></p></section></main>
+<style>
+#set .card{align-self:start}#set{margin:16px 0 48px;display:grid;gap:16px}
+@media(min-width:900px){#set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;margin-top:10px}.rl button{padding:0;min-height:50px;font-size:20px}
+#add{margin-top:14px}#undo{margin:14px 0 0 8px}
+</style>
+<div id="set"><section class="card"><h2>Filamentrollen</h2><p class="hint">Name und Preis pro Kilo. Neue Rolle, neuer Preis.</p><div id="rolls"></div><button id="add">Rolle hinzufügen</button><button id="undo" hidden>Rückgängig</button></section>
+<section class="card"><h2>Grundwerte</h2><p class="hint">Einmal einstellen, gilt für jeden Auftrag.</p><div class="row r2" id="base"></div><p class="hint" id="save" role="status"></p></section>
+</div></div>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return n>0&&isFinite(n)?n:0};
+const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),de=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+// DHL national, online frankiert, nur Pakete mit Haftung bis 500 Euro. Stand 28.12.2026, 10 kg ab 2027 teurer.
+const PK=[{n:'Paket bis 2 kg',kg:2,d:[60,30,15],c:619},{n:'Paket bis 5 kg',kg:5,d:[120,60,60],c:769},{n:'Paket bis 10 kg',kg:10,d:[120,60,60],c:new Date().getFullYear()>2026?1149:1049}];
+const BASE=[['strom','Strompreis','€/kWh','0,35'],['watt','Verbrauch Drucker','Watt','75'],['lohn','Dein Stundenlohn','€/Std','12'],['arbeit','Arbeit pro Auftrag','Min','10'],['wear','Verschleiß','€/Std','0,10'],['pack','Verpackung','€','1,00'],['pad','Polster je Seite','cm','2'],['karton','Gewicht Karton','g','200']];
+const DEMO={h:'3',m:'0',g:'50',x:'120',y:'80',z:'40',roll:'elegoo',own:'20',demo:true},OF=['h','m','g','x','y','z','own'];
+let S={up:'10',...Object.fromEntries(BASE.map(b=>[b[0],b[3]])),...ls('k3-set')},R=ls('k3-rolls')||[{id:'elegoo',name:'Elegoo Rapid PETG',price:'20',at:1},{id:'bambu',name:'Bambu PETG HF',price:'25',at:2}],O=DEMO,db=null,last=null;
+
+$('base').innerHTML=BASE.map(([k,l,u])=>`<label for="${k}">${l}<span class="u w"><input id="${k}" inputmode="decimal" autocomplete="off"><i>${u}</i></span></label>`).join('');
+const say=t=>$('save').textContent=t;
+let q=Promise.resolve();
+const put=f=>{ls('k3-set',S);ls('k3-rolls',R);if(!db)return;q=q.then(f).then(()=>say('Gespeichert.'),()=>say('Konnte nicht online gespeichert werden. Die Werte gelten nur in diesem Browser.'))};
+
+function pick(cm,kg){const [a,b,c]=cm;return PK.find(p=>kg<=p.kg&&a<=p.d[0]&&b<=p.d[1]&&c<=p.d[2]&&a+2*b+2*c<=300)}
+function calc(){
+ const hrs=num(O.h)+num(O.m)/60,g=num(O.g),r=R.find(r=>r.id===O.roll),kgp=r?num(r.price):num(O.own),c=v=>Math.round(v*100);
+ const d=[O.x,O.y,O.z].map(num),has=d.every(v=>v>0),pad=num(S.pad)*2;
+ const part=d.map(v=>v/10).sort((a,b)=>b-a),min=[15,11,1],cm=part.map((v,i)=>Math.max(v+pad,min[i])),kg=(g+num(S.karton))/1000,p=has?pick(cm,kg):null;
+ const L=[['Filament',`${de(g)} g zu ${de(kgp/10)} Cent`,c(g*kgp/1000)],['Strom',`${de(hrs)} Std Druck`,c(hrs*num(S.watt)/1000*num(S.strom))],['Verschleiß','',c(hrs*num(S.wear))],['Deine Zeit',`${de(num(S.arbeit))} Min`,c(num(S.arbeit)/60*num(S.lohn))],['Verpackung','',c(num(S.pack))]];
+ const sum=L.reduce((a,l)=>a+l[2],0),up=Math.round(sum*num(S.up)/100),ship=p?p.c:0;
+ L.push(['Versand',p?'DHL '+p.n:'',p?ship:null],['Aufschlag','auf alles außer Versand',up]);
+ return{ok:hrs>0&&g>0&&kgp>0,has,p,cm,part,kg,L,time:L[3][2],up,total:sum+up+ship,max:Math.max(...d)}
+}
+function iso(k){
+ const s=$('box');if(!k.has){s.innerHTML='';return}
+ const [a,b,c]=k.cm,W=(a+b)*.866,H=(a+b)*.5+c;s.setAttribute('viewBox',`${-b*.866-1} ${-c-1} ${W+2} ${H+2}`);
+ const P=(x,y,z)=>`${((x-y)*.866).toFixed(2)},${((x+y)*.5-z).toFixed(2)}`,f=(pts,st)=>`<polygon points="${pts.map(p=>P(...p)).join(' ')}" style="${st}" vector-effect="non-scaling-stroke"/>`;
+ const e='stroke:var(--mute);stroke-width:1.5;stroke-linejoin:round;',[l,w,h]=k.part,x=(a-l)/2,y=(b-w)/2,z=(c-h)/2,X=x+l,Y=y+w,Z=z+h;
+ s.innerHTML=f([[0,0,0],[a,0,0],[a,b,0],[0,b,0]],e+'fill:var(--field)')+f([[0,0,0],[a,0,0],[a,0,c],[0,0,c]],e+'fill:var(--tint)')+f([[0,0,0],[0,b,0],[0,b,c],[0,0,c]],e+'fill:var(--tint)')
+ +f([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],'fill:color-mix(in srgb,var(--cu) 72%,white)')+f([[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],'fill:var(--cu)')+f([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],'fill:color-mix(in srgb,var(--cu) 72%,black)')
+ +f([[0,b,0],[a,b,0],[a,b,c],[0,b,c]],e+'fill:none')+f([[a,0,0],[a,b,0],[a,b,c],[a,0,c]],e+'fill:none');
+}
+function show(){
+ const k=calc();$('demo').hidden=!O.demo;$('rr').classList.toggle('one',$('ownL').hidden=R.some(r=>r.id===O.roll));$('big').hidden=k.max<=180;
+ $('pks').innerHTML=PK.map(p=>`<div class="pk${p===k.p?' on':''}"${p===k.p?' aria-current="true"':''}><span>${p.n}</span><b>${eur(p.c)}</b></div>`).join('');
+ $('pinfo').textContent=!k.has?'Trag X, Y und Z ein, dann kommt das passende Paket.':k.p?`Karton innen mindestens ${k.cm.map(v=>de(Math.ceil(v*2)/2)).join(' × ')} cm, etwa ${Math.round(k.kg*1000)} g. Versichert bis 500 € mit Sendungsverfolgung. Preis gilt online gekauft.`:'Passt in keins dieser Pakete.';
+ iso(k);
+ $('total').textContent=k.ok?eur(k.total):'–';
+ $('tnote').textContent=!k.ok?'Trag Druckzeit, Gramm und Filamentpreis ein.':k.p?'inklusive versichertem Versand':'noch ohne Versand';
+ $('lines').innerHTML=k.L.map(([n,s,v])=>`<div class="ln"><span>${n}${s?`<small>${s}</small>`:''}</span><b>${v===null?'offen':eur(v)}</b></div>`).join('');
+ $('keep').textContent=k.ok?`Davon bleiben dir ${eur(k.time+k.up)}. Unter ${eur(k.total-k.time-k.up)} zahlst du drauf.`:'';
+}
+function sel(){$('roll').innerHTML=R.map(r=>`<option value="${E(r.id)}">${E(r.name||'Ohne Namen')}, ${E(r.price||'0')} €/kg</option>`).join('')+'<option value="">Eigener Preis</option>';$('roll').value=R.some(r=>r.id===O.roll)?O.roll:''}
+function rolls(){$('rolls').innerHTML=R.map(r=>`<div class="rl" data-id="${E(r.id)}"><input id="n-${E(r.id)}" data-f="name" aria-label="Name der Rolle" value="${E(r.name)}"><span class="u w"><input id="p-${E(r.id)}" data-f="price" inputmode="decimal" aria-label="Preis pro Kilo" value="${E(r.price)}"><i>€/kg</i></span><button aria-label="${E(r.name)} löschen">×</button></div>`).join('')||'<p class="hint">Noch keine Rolle angelegt.</p>';sel()}
+function fill(){for(const i of OF)$(i).value=O[i]??'';sel()}
+function sets(){for(const k of Object.keys(S))if($(k)&&$(k)!==document.activeElement)$(k).value=S[k]}
+const keepO=()=>ls('k3-order',O);
+const setDoc=r=>()=>db.doc('rolls/'+r.id).set({name:r.name,price:r.price,at:r.at});
+
+for(const i of OF)$(i).addEventListener('input',()=>{O={...O,[i]:$(i).value,demo:false};keepO();show()});
+$('roll').addEventListener('change',()=>{O={...O,roll:$('roll').value};keepO();show();if(!O.roll)$('own').focus()});
+for(const k of ['up',...BASE.map(b=>b[0])]){$(k).addEventListener('input',()=>{S[k]=$(k).value;show()});$(k).addEventListener('change',()=>{const v=S[k];put(()=>db.doc('settings/main').update({[k]:v}))})}
+$('neu').onclick=()=>{O={roll:O.roll,own:O.own};keepO();fill();show();$('h').focus()};
+$('rolls').addEventListener('input',e=>{const r=R.find(r=>r.id===e.target.closest('.rl').dataset.id);r[e.target.dataset.f]=e.target.value;sel();show()});
+$('rolls').addEventListener('change',e=>{const r=R.find(r=>r.id===e.target.closest('.rl').dataset.id);put(setDoc({...r}))});
+$('rolls').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;const id=e.target.closest('.rl').dataset.id;last=R.find(r=>r.id===id);R=R.filter(r=>r.id!==id);$('undo').hidden=false;rolls();show();put(()=>db.doc('rolls/'+id).delete())});
+$('undo').onclick=()=>{const r=last;R=[...R,r].sort((a,b)=>a.at-b.at);$('undo').hidden=true;rolls();show();put(setDoc(r))};
+$('add').onclick=()=>{const r={id:'r'+Date.now().toString(36),name:'Neue Rolle',price:'20',at:Date.now()};R=[...R,r];rolls();show();$('n-'+r.id).select();put(setDoc({...r}))};
+
+const root=document.documentElement,dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,lab=()=>$('themeT').textContent=dark()?'Hell':'Dunkel';
+const th=ls('k3-theme');if(th)root.dataset.theme=th;lab();
+$('theme').onclick=()=>{root.dataset.theme=dark()?'light':'dark';ls('k3-theme',root.dataset.theme);lab()};
+new MutationObserver(lab).observe(root,{attributes:true,attributeFilter:['data-theme']});
+
+const start=d=>{O=d?.O||ls('k3-order')||DEMO;fill();rolls();sets();show()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({O}));start(hot?.data);if(hot?.ready)hot.ready(start);
+(async()=>{
+ const local='Wird auf diesem Gerät gespeichert.';
+ try{db=await window.claude?.use?.('db')}catch{}
+ if(!db){say(local);return}
+ const bad=()=>say('Online-Speicher gerade nicht erreichbar.');
+ db.doc('settings/main').onSnapshot(s=>{if(!s.exists)return;S={...S,...s.data()};ls('k3-set',S);sets();show()},bad);
+ db.collection('rolls').onSnapshot(s=>{if(!s.docs.length&&s.metadata?.fromCache)return;
+  const n=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.at-b.at),key=a=>JSON.stringify(a.map(r=>[r.id,r.name,r.price]));
+  if(key(n)===key(R)||$('rolls').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;R=n;ls('k3-rolls',R);rolls();show()},bad);
+})();
+}
+</script></body></html>
