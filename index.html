@@ -69,11 +69,10 @@ main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.col{display:grid
 #tnote{font-size:15px}
 .ln{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent)}#lines{margin-top:20px}
 .ln small{display:block;font-size:13px}.ln b{font-weight:600;white-space:nowrap}
-.price label{color:inherit;grid-template-columns:1fr 120px;align-items:center;font-size:16px;padding:10px 0;border-block:1px solid color-mix(in srgb,var(--on) 28%,transparent)}
 .price :focus-visible{outline-color:var(--on)}#keep{margin-top:16px;font-size:15px}
 </style>
 <section class="price" aria-label="Preis"><h2>Endpreis für den Kunden</h2><p id="total" aria-live="polite"></p><p id="tnote"></p>
-<div id="lines"></div><label for="up">Dein Aufschlag<span class="u"><input id="up" inputmode="decimal" autocomplete="off"><i>%</i></span></label>
+<div id="lines"></div>
 <p id="keep"></p></section></main>
 <style>
 #set .card{align-self:start}#set{margin:16px 0 48px;display:grid;gap:16px}
@@ -92,9 +91,9 @@ const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),d
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
 // DHL national, online frankiert, nur Pakete mit Haftung bis 500 Euro. Stand 28.12.2026, 10 kg ab 2027 teurer.
 const PK=[{n:'Paket bis 2 kg',kg:2,d:[60,30,15],c:619},{n:'Paket bis 5 kg',kg:5,d:[120,60,60],c:769},{n:'Paket bis 10 kg',kg:10,d:[120,60,60],c:new Date().getFullYear()>2026?1149:1049}];
-const BASE=[['strom','Strompreis','€/kWh','0,35'],['watt','Verbrauch Drucker','Watt','75'],['lohn','Dein Stundenlohn','€/Std','12'],['arbeit','Arbeit pro Auftrag','Min','10'],['wear','Verschleiß','€/Std','0,10'],['pack','Verpackung','€','1,00'],['pad','Polster je Seite','cm','2'],['karton','Gewicht Karton','g','200']];
+const BASE=[['strom','Strompreis','€/kWh','0,35'],['watt','Verbrauch Drucker','Watt','75'],['wear','Verschleiß','€/Std','0,10'],['pack','Verpackung','€','1,00'],['pad','Polster je Seite','cm','2'],['karton','Gewicht Karton','g','200']];
 const DEMO={h:'3',m:'0',s:'0',g:'50',x:'120',y:'80',z:'40',roll:'elegoo',own:'20',demo:true},OF=['h','m','s','g','x','y','z','own'];
-let S={up:'10',...Object.fromEntries(BASE.map(b=>[b[0],b[3]])),...ls('k3-set')},R=ls('k3-rolls')||[{id:'elegoo',name:'Elegoo Rapid PETG',price:'20',at:1},{id:'bambu',name:'Bambu PETG HF',price:'25',at:2}],O=DEMO,db=null,last=null;
+let S={...Object.fromEntries(BASE.map(b=>[b[0],b[3]])),...ls('k3-set')},R=ls('k3-rolls')||[{id:'elegoo',name:'Elegoo Rapid PETG',price:'20',at:1},{id:'bambu',name:'Bambu PETG HF',price:'25',at:2}],O=DEMO,db=null,last=null;
 
 $('base').innerHTML=BASE.map(([k,l,u])=>`<label for="${k}">${l}<span class="u w"><input id="${k}" inputmode="decimal" autocomplete="off"><i>${u}</i></span></label>`).join('');
 const say=t=>$('save').textContent=t;
@@ -106,10 +105,10 @@ function calc(){
  const hrs=num(O.h)+num(O.m)/60+num(O.s)/3600,dur=[['h','Std'],['m','Min'],['s','Sek']].filter(([k])=>num(O[k])).map(([k,u])=>de(num(O[k]))+' '+u).join(' '),g=num(O.g),r=R.find(r=>r.id===O.roll),kgp=r?num(r.price):num(O.own),c=v=>Math.round(v*100);
  const d=[O.x,O.y,O.z].map(num),has=d.every(v=>v>0),pad=num(S.pad)*2;
  const part=d.map(v=>v/10).sort((a,b)=>b-a),min=[15,11,1],cm=part.map((v,i)=>Math.max(v+pad,min[i])),kg=(g+num(S.karton))/1000,p=has?pick(cm,kg):null;
- const L=[['Filament',`${de(g)} g zu ${de(kgp/10)} Cent`,c(g*kgp/1000)],['Strom',dur,c(hrs*num(S.watt)/1000*num(S.strom))],['Verschleiß','',c(hrs*num(S.wear))],['Deine Zeit',`${de(num(S.arbeit))} Min`,c(num(S.arbeit)/60*num(S.lohn))],['Verpackung','',c(num(S.pack))]];
- const sum=L.reduce((a,l)=>a+l[2],0),up=Math.round(sum*num(S.up)/100),ship=p?p.c:0;
- L.push(['Versand',p?'DHL '+p.n:'',p?ship:null],['Aufschlag','auf alles außer Versand',up]);
- return{ok:hrs>0&&g>0&&kgp>0,has,p,cm,part,kg,L,time:L[3][2],up,total:sum+up+ship,max:Math.max(...d)}
+ const L=[['Filament',`${de(g)} g zu ${de(kgp/10)} Cent`,c(g*kgp/1000)],['Strom',dur,c(hrs*num(S.watt)/1000*num(S.strom))],['Verschleiß','',c(hrs*num(S.wear))],['Verpackung','',c(num(S.pack))]];
+ const sum=L.reduce((a,l)=>a+l[2],0),ship=p?p.c:0;
+ L.push(['Versand',p?'DHL '+p.n:'',p?ship:null]);
+ return{ok:hrs>0&&g>0&&kgp>0,has,p,cm,part,kg,L,total:sum+ship,max:Math.max(...d)}
 }
 function iso(k){
  const s=$('box');if(!k.has){s.innerHTML='';return}
@@ -128,7 +127,7 @@ function show(){
  $('total').textContent=k.ok?eur(k.total):'–';
  $('tnote').textContent=!k.ok?'Trag Druckzeit, Gramm und Filamentpreis ein.':k.p?'inklusive versichertem Versand':'noch ohne Versand';
  $('lines').innerHTML=k.L.map(([n,s,v])=>`<div class="ln"><span>${n}${s?`<small>${s}</small>`:''}</span><b>${v===null?'offen':eur(v)}</b></div>`).join('');
- $('keep').textContent=k.ok?`Davon bleiben dir ${eur(k.time+k.up)}. Unter ${eur(k.total-k.time-k.up)} zahlst du drauf.`:'';
+ $('keep').textContent=k.ok?'Nur deine Kosten, ohne Lohn und Aufschlag.':'';
 }
 function sel(){$('roll').innerHTML=R.map(r=>`<option value="${E(r.id)}">${E(r.name||'Ohne Namen')}, ${E(r.price||'0')} €/kg</option>`).join('')+'<option value="">Eigener Preis</option>';$('roll').value=R.some(r=>r.id===O.roll)?O.roll:''}
 function rolls(){$('rolls').innerHTML=R.map(r=>`<div class="rl" data-id="${E(r.id)}"><input id="n-${E(r.id)}" data-f="name" aria-label="Name der Rolle" value="${E(r.name)}"><span class="u w"><input id="p-${E(r.id)}" data-f="price" inputmode="decimal" aria-label="Preis pro Kilo" value="${E(r.price)}"><i>€/kg</i></span><button aria-label="${E(r.name)} löschen">×</button></div>`).join('')||'<p class="hint">Noch keine Rolle angelegt.</p>';sel()}
@@ -139,7 +138,7 @@ const setDoc=r=>()=>db.doc('rolls/'+r.id).set({name:r.name,price:r.price,at:r.at
 
 for(const i of OF)$(i).addEventListener('input',()=>{O={...O,[i]:$(i).value,demo:false};keepO();show()});
 $('roll').addEventListener('change',()=>{O={...O,roll:$('roll').value};keepO();show();if(!O.roll)$('own').focus()});
-for(const k of ['up',...BASE.map(b=>b[0])]){$(k).addEventListener('input',()=>{S[k]=$(k).value;show()});$(k).addEventListener('change',()=>{const v=S[k];put(()=>db.doc('settings/main').update({[k]:v}))})}
+for(const k of BASE.map(b=>b[0])){$(k).addEventListener('input',()=>{S[k]=$(k).value;show()});$(k).addEventListener('change',()=>{const v=S[k];put(()=>db.doc('settings/main').update({[k]:v}))})}
 $('neu').onclick=()=>{O={roll:O.roll,own:O.own};keepO();fill();show();$('h').focus()};
 $('rolls').addEventListener('input',e=>{const r=R.find(r=>r.id===e.target.closest('.rl').dataset.id);r[e.target.dataset.f]=e.target.value;sel();show()});
 $('rolls').addEventListener('change',e=>{const r=R.find(r=>r.id===e.target.closest('.rl').dataset.id);put(setDoc({...r}))});
